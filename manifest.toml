@@ -25,10 +25,10 @@ helpers_version = "2.1"
 architectures = ["amd64", "arm64"]
 multi_instance = true
 ldap = false
-sso = false
+sso = false # YunoHost login is possible through the optional Dex app
 disk = "4G"
 ram.build = "2G"
-ram.runtime = "1G"
+ram.runtime = "700M"
 
 [install]
     [install.domain]
@@ -51,6 +51,17 @@ ram.runtime = "1G"
     help.fr = "Si désactivé, les nouvelles personnes ont besoin d'une invitation."
     type = "boolean"
     default = false
+
+    [install.dex]
+    ask.en = "Dex app for signing in with a YunoHost account (optional)"
+    ask.de = "Dex-App für die Anmeldung mit dem YunoHost-Konto (optional)"
+    ask.fr = "App Dex pour se connecter avec un compte YunoHost (facultatif)"
+    help.en = "Install the Dex app first to use this. Loomio accounts keep working too."
+    help.de = "Installiere dafür zuerst die App Dex. Loomio-Konten funktionieren weiterhin."
+    help.fr = "Installez d'abord l'app Dex pour l'utiliser. Les comptes Loomio restent utilisables."
+    type = "app"
+    filter = "match(id, '^dex(__[0-9]+)?$')"
+    optional = true
 
 [resources]
     [resources.sources]
