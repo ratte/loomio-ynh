@@ -53,10 +53,22 @@ check_eq "new person is signed in" "$MEMBER@loomio-ynh.test" "$(dex_login "$MEMB
 check_eq "new person is no admin" "false" "$(rails "puts User.find_by(email: '$MEMBER@loomio-ynh.test').is_admin.present?")"
 check_eq "wrong password is refused" "" "$(dex_login "$MEMBER" "wrong-password")"
 
-step "Upgrade with Dex, then without it"
+step "Upgrade with Dex"
 check "forced upgrade" yunohost app upgrade "$APP" -u "$PKG" --force
 check "Loomio is registered in Dex" wait_for 60 dex_knows_loomio
 check_eq "sign-in works after the upgrade" "$MEMBER@loomio-ynh.test" "$(dex_login "$MEMBER" "$TEST_PASSWORD")"
+
+step "Turn the YunoHost sign-in off and on again"
+yunohost app setting "$APP" dex -v ""
+check "upgrade with sign-in off" yunohost app upgrade "$APP" -u "$PKG" --force
+check_eq "YunoHost sign-in is switched off" "" "$(rails 'puts ENV["OAUTH_APP_KEY"]')"
+check_not "Loomio is no longer registered in Dex" test -e "/var/www/dex/config.yaml.d/$APP"
+yunohost app setting "$APP" dex -v dex
+check "upgrade with sign-in on" yunohost app upgrade "$APP" -u "$PKG" --force
+check "Loomio is registered in Dex" wait_for 60 dex_knows_loomio
+check_eq "sign-in works again" "$MEMBER@loomio-ynh.test" "$(dex_login "$MEMBER" "$TEST_PASSWORD")"
+
+step "Remove Dex while Loomio uses it"
 check "remove Dex" yunohost app remove dex --purge
 check "upgrade without Dex" yunohost app upgrade "$APP" -u "$PKG" --force
 check_running

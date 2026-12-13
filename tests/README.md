@@ -18,6 +18,7 @@ tests/vagrant/vm.sh run /vagrant/tests/vagrant/install_test.sh
 | --- | --- | --- |
 | `install_test.sh` | Install, sign-in by mail, WebSockets, jobs, upload, removal | 10 min |
 | `lifecycle_test.sh` | Upgrade from an older Loomio, failed upgrade, backup, restore, domain change | 35 min |
+| `dex_test.sh` | Sign-in with a YunoHost account through Dex, and without Dex | 20 min |
 | `multi_test.sh` | Two instances side by side | 15 min |
 
 Put `YNH_VERSION=12` in front of a command to use a second VM with YunoHost 12.

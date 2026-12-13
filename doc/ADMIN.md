@@ -29,6 +29,17 @@ sudo __INSTALL_DIR__/loomio-run bundle exec rails runner 'puts LoginToken.last.c
 
 Then check **Diagnosis > Email** in the YunoHost admin.
 
+### Turn on YunoHost login later
+
+Install the Dex app, then run:
+
+```bash
+sudo yunohost app setting __APP__ dex -v dex
+sudo yunohost app upgrade __APP__ -u https://github.com/ratte/loomio-ynh --force
+```
+
+Everyone with a YunoHost account can then sign in and gets a Loomio account. To turn it off, use `-v ""` instead of `-v dex`.
+
 ### Make someone an admin
 
 ```bash

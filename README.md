@@ -38,6 +38,14 @@ sudo yunohost app install https://github.com/ratte/loomio-ynh
 
 The admin area is at `https://your-loomio-domain/admin`.
 
+## YunoHost login (optional)
+
+Install the [Dex](https://apps.yunohost.org/app/dex) app first and select it when you install
+Loomio. The sign-in page then also offers **YunoHost**. Everyone with a YunoHost account can sign in
+this way and gets a Loomio account, even if you don't let people create accounts themselves.
+
+To turn it on later, see the [admin notes](doc/ADMIN.md).
+
 ## Upgrade
 
 ```bash
@@ -59,7 +67,8 @@ A backup contains the database, all uploaded files and the settings.
 
 ## Good to know
 
-- People sign in with Loomio accounts, not with their YunoHost account.
+- People sign in with Loomio accounts. To let them use their YunoHost account as well, see
+  [YunoHost login](#yunohost-login-optional).
 - Replying to discussions by email does not work yet. Email notifications do.
 - More settings and help with problems: [admin notes](doc/ADMIN.md)
 - Working on this package: [test guide](tests/README.md) and [plan](PLAN.md)
