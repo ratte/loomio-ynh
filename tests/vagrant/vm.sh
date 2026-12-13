@@ -25,7 +25,9 @@ logged() {
     else
         echo "FAIL  $name, exit $status ($((SECONDS - start))s) $log"
         tail -n "$TAIL_LINES" "$log"
+        grep '^FAILED ' "$log" || true
     fi
+    grep '^RESULT ' "$log" || true
     return "$status"
 }
 

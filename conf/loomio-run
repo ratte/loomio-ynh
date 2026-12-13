@@ -1,0 +1,18 @@
+#!/bin/bash
+# Runs a command in Loomio's environment, as the app's system user. Example:
+#   sudo __INSTALL_DIR__/loomio-run bundle exec rails console
+set -euo pipefail
+
+if [[ "$(id -un)" != "__APP__" ]]; then
+    exec sudo -u "__APP__" "$0" "$@"
+fi
+
+cd "__INSTALL_DIR__"
+export PATH="__PATH_WITH_RUBY__"
+set -a
+for file in loomio.env vapid.env "__DATA_DIR__/custom.env"; do
+    # shellcheck disable=SC1090
+    if [[ -r "$file" ]]; then source "$file"; fi
+done
+set +a
+exec "$@"
