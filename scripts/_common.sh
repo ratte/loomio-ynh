@@ -31,7 +31,11 @@ _loomio_link_data() {
 }
 
 _loomio_add_config() {
-    admin_mail="$(ynh_user_get_info --username="$admin" --key=mail)"
+    # Stored once: the YunoHost account may be deleted later
+    if [[ -z "${admin_mail:-}" ]]; then
+        admin_mail="$(ynh_user_get_info --username="$admin" --key=mail)"
+        ynh_app_setting_set --key=admin_mail --value="$admin_mail"
+    fi
 
     ynh_config_add --template="loomio.env" --destination="$install_dir/loomio.env"
     if [[ "$open_registration" -eq 0 ]]; then
