@@ -1,0 +1,3 @@
+- Loomio braucht eine eigene Domain oder Subdomain. Füge sie zuerst unter **Domänen** hinzu.
+- Während der Installation braucht der Server 2 GB freien Arbeitsspeicher (RAM plus Swap). Sie dauert etwa 10 Minuten oder länger.
+- Loomio verschickt Anmeldecodes per E-Mail. Dein Server muss also E-Mails senden können.
