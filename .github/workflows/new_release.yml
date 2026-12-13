@@ -1,0 +1,46 @@
+# Opens a pull request when Loomio publishes a new stable release.
+# Needs "Allow GitHub Actions to create and approve pull requests" in the
+# repository settings (Actions > General).
+name: Check for a new Loomio release
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/bump_version.sh
+      - name: Open a pull request
+        run: |
+          set -euo pipefail
+          if git diff --quiet manifest.toml; then
+            echo "No new release"
+            exit 0
+          fi
+          version="$(sed -nE 's/^version = "(.*)~ynh.*/\1/p' manifest.toml)"
+          branch="loomio-$version"
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            echo "$branch already exists"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "feat: update Loomio to $version" manifest.toml
+          git push origin "$branch"
+          gh pr create --head "$branch" --title "feat: update Loomio to $version" --body "Loomio $version was released.
+
+          Before merging:
+          - [ ] Read the [release notes](https://github.com/loomio/loomio/releases/tag/v$version) and [upgrade notes](https://github.com/loomio/loomio/blob/v$version/deploy/UPGRADING.md)
+          - [ ] Run \`install_test.sh\` and \`lifecycle_test.sh\` in the test VM"
