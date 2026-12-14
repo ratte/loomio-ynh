@@ -1,0 +1,19 @@
+#!/bin/bash
+
+source _common.sh
+source /usr/share/yunohost/helpers
+
+[[ "$new_path" == "/" ]] || ynh_die "Loomio only works at the root of a domain"
+
+ynh_script_progression "Stopping $app's services..."
+_loomio_stop
+
+ynh_script_progression "Updating $app's configuration..."
+domain="$new_domain"
+ynh_config_change_url_nginx
+_loomio_add_config
+
+ynh_script_progression "Starting $app's services..."
+_loomio_start
+
+ynh_script_progression "Change of URL completed for $app"
