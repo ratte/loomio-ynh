@@ -30,6 +30,49 @@ _loomio_link_data() {
     chown -R "$app:$app" "$data_dir"
 }
 
+# Registers Loomio in the chosen Dex app and adds the sign-in button. Loomio
+# keeps working without it, so a missing Dex app is only a warning.
+_loomio_add_dex_config() {
+    # The admin may have chosen another Dex app, or none, since the last time
+    if [[ "${dex_registered:-}" != "${dex:-}" ]]; then _loomio_remove_dex_config; fi
+    if [[ -z "${dex:-}" || "$dex" == "_none" ]]; then return 0; fi
+    if [[ ! -d "/etc/yunohost/apps/$dex" ]]; then
+        ynh_print_warn "The app $dex is not installed: signing in with a YunoHost account is switched off"
+        return 0
+    fi
+
+    local dex_dir dex_url dex_path
+    dex_dir="$(ynh_app_setting_get --app="$dex" --key=install_dir)"
+    dex_path="$(ynh_app_setting_get --app="$dex" --key=path)"
+    dex_url="https://$(ynh_app_setting_get --app="$dex" --key=domain)${dex_path%/}"
+    ynh_app_setting_set_default --key=dex_secret --value="$(openssl rand -hex 32)"
+
+    # Dex notices the new file and restarts by itself
+    bash "$dex_dir/add_config.sh" "$app" "$app" "https://$domain/oauth/authorize" "$dex_secret"
+    dex_registered="$dex"
+    ynh_app_setting_set --key=dex_registered --value="$dex_registered"
+
+    cat >> "$install_dir/loomio.env" << EOF
+
+OAUTH_AUTH_URL=$dex_url/auth
+OAUTH_TOKEN_URL=$dex_url/token
+OAUTH_PROFILE_URL=$dex_url/userinfo
+OAUTH_SCOPE="openid email profile"
+OAUTH_APP_KEY=$app
+OAUTH_APP_SECRET=$dex_secret
+OAUTH_LOGIN_PROVIDER_NAME=YunoHost
+EOF
+}
+
+_loomio_remove_dex_config() {
+    if [[ -z "${dex_registered:-}" ]]; then return 0; fi
+    if [[ -d "/etc/yunohost/apps/$dex_registered" ]]; then
+        ynh_safe_rm "$(ynh_app_setting_get --app="$dex_registered" --key=install_dir)/config.yaml.d/$app"
+    fi
+    dex_registered=""
+    ynh_app_setting_delete --key=dex_registered
+}
+
 _loomio_add_config() {
     # Stored once: the YunoHost account may be deleted later
     if [[ -z "${admin_mail:-}" ]]; then
@@ -40,8 +83,9 @@ _loomio_add_config() {
     ynh_config_add --template="loomio.env" --destination="$install_dir/loomio.env"
     if [[ "$open_registration" -eq 0 ]]; then
         echo "FEATURES_DISABLE_CREATE_USER=1" >> "$install_dir/loomio.env"
-        ynh_store_file_checksum "$install_dir/loomio.env"
     fi
+    _loomio_add_dex_config
+    ynh_store_file_checksum "$install_dir/loomio.env"
     chown "$app:$app" "$install_dir/loomio.env"
     chmod 400 "$install_dir/loomio.env"
 

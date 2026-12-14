@@ -41,6 +41,15 @@ sudo yunohost app install https://github.com/ratte/loomio-ynh
 
 Den Adminbereich findest du unter `https://deine-loomio-domain/admin`.
 
+## YunoHost-Anmeldung (optional)
+
+Installiere zuerst die App [Dex](https://apps.yunohost.org/app/dex) und wähle sie bei der
+Installation von Loomio aus. Auf der Anmeldeseite gibt es dann zusätzlich **YunoHost**. Alle mit
+einem YunoHost-Konto können sich so anmelden und bekommen ein Loomio-Konto, auch wenn man sich
+sonst nicht selbst registrieren darf.
+
+Wie du das später einschaltest, steht in den [Admin-Hinweisen](doc/ADMIN_de.md).
+
 ## Upgrade
 
 ```bash
@@ -62,7 +71,8 @@ Ein Backup enthält die Datenbank, alle hochgeladenen Dateien und die Einstellun
 
 ## Gut zu wissen
 
-- Man meldet sich mit einem Loomio-Konto an, nicht mit dem YunoHost-Konto.
+- Man meldet sich mit einem Loomio-Konto an. Wie es auch mit dem YunoHost-Konto geht, steht unter
+  [YunoHost-Anmeldung](#yunohost-anmeldung-optional).
 - Auf Diskussionen per E-Mail zu antworten geht noch nicht. Benachrichtigungen per E-Mail gehen.
 - Weitere Einstellungen und Hilfe bei Problemen: [Admin-Hinweise](doc/ADMIN_de.md)
 - Am Paket mitarbeiten: [Testanleitung](tests/README.md) und [Plan](PLAN.md) (beide Englisch)
