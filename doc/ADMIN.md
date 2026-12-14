@@ -1,0 +1,46 @@
+### Admin area
+
+Open `https://__DOMAIN__/admin` after signing in with an admin account. Background jobs are listed at `https://__DOMAIN__/admin/jobs`.
+
+### Change settings
+
+Put your own settings into `__DATA_DIR__/custom.env`, one per line. Upgrades keep this file. Example:
+
+```bash
+SITE_NAME="Our cooperative"
+FEATURES_DISABLE_CREATE_GROUP=1
+```
+
+Then restart Loomio:
+
+```bash
+sudo systemctl restart __APP__ __APP__-worker
+```
+
+Loomio lists its settings in [env_template](https://github.com/loomio/loomio/blob/master/deploy/env_template). To switch a setting off, delete its line: `0` also counts as switched on. Don't edit `__INSTALL_DIR__/loomio.env`, it is overwritten by upgrades.
+
+### The sign-in mail doesn't arrive
+
+Request a code on the sign-in page, then show it on the server:
+
+```bash
+sudo __INSTALL_DIR__/loomio-run bundle exec rails runner 'puts LoginToken.last.code'
+```
+
+Then check **Diagnosis > Email** in the YunoHost admin.
+
+### Make someone an admin
+
+```bash
+sudo __INSTALL_DIR__/loomio-run bundle exec rails runner 'User.find_by!(email: "name@example.org").update!(is_admin: true)'
+```
+
+### Logs
+
+- Web app: `/var/log/__APP__/__APP__.log`
+- Background jobs and email: `/var/log/__APP__/__APP__-worker.log`
+
+### Limits
+
+- Replying to discussions by email does not work yet.
+- Going back to an older Loomio version is only possible by restoring a backup.

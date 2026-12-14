@@ -5,7 +5,13 @@
 #   tests/vagrant/vm.sh reset         go back to the "clean" snapshot
 #   tests/vagrant/vm.sh run <command> sync the package and run a command as root
 #   tests/vagrant/vm.sh check         check that YunoHost works in the VM
+#
+# YNH_VERSION=12 uses a second VM with YunoHost 12 instead of 13.
 set -euo pipefail
+
+export YNH_VERSION="${YNH_VERSION:-13}"
+if [[ "$YNH_VERSION" != 13 ]]; then export VAGRANT_DOTFILE_PATH=".vagrant-ynh$YNH_VERSION"; fi
+case "$YNH_VERSION" in 12) CODENAME="bookworm" ;; *) CODENAME="trixie" ;; esac
 
 readonly SNAPSHOT="clean"
 readonly TAIL_LINES=25
@@ -18,7 +24,7 @@ logged() {
     local name="$1" start=$SECONDS status=0
     shift
     local log
-    log="logs/$(date +%Y%m%d-%H%M%S)-$name.log"
+    log="logs/$(date +%Y%m%d-%H%M%S)-ynh$YNH_VERSION-$name.log"
     "$@" >"$log" 2>&1 || status=$?
     if [[ "$status" -eq 0 ]]; then
         echo "OK    $name ($((SECONDS - start))s) $log"
@@ -39,9 +45,9 @@ sync_clock() { in_vm "date -u -s @$(date +%s)"; }
 has_snapshot() { vagrant snapshot list 2>/dev/null | grep -qw "$SNAPSHOT"; }
 
 check_vm() {
+    in_vm "grep -q '^VERSION_CODENAME=$CODENAME' /etc/os-release" || return
     # shellcheck disable=SC2016 # expanded inside the VM
     in_vm 'set -e
-        grep -q "^VERSION_CODENAME=trixie" /etc/os-release
         yunohost --version
         for s in nginx postfix slapd yunohost-api; do systemctl is-active "$s"; done
         yunohost domain list --output-as plain | grep -xF loomio.loomio-ynh.test
@@ -66,7 +72,7 @@ case "${1:-}" in
         ;;
     check) logged check check_vm ;;
     *)
-        sed -n '2,8s/^# \{0,1\}//p' "$0"
+        sed -n '2,10s/^# \{0,1\}//p' "$0"
         exit 2
         ;;
 esac
