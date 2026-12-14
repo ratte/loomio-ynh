@@ -25,7 +25,7 @@ Native install without Docker, as usual for YunoHost packages.
 | Ruby 4.0.10 | YunoHost `ruby` resource (compiled on the server) |
 | Node 26, npm 11.16.0 | YunoHost `nodejs` resource, only needed to build the web client |
 | Database | PostgreSQL; extensions citext, hstore, pg_stat_statements, pg_trgm, pgcrypto |
-| Cache, realtime | Redis, with its own database number |
+| Cache, realtime | PostgreSQL too (Solid Cache, Solid Cable). No Redis: instances sharing one Redis would share realtime channels |
 | `loomio` service | Puma: web app, `/cable` and `/collab_server` |
 | `loomio-worker` service | Solid Queue background jobs (`bin/jobs start`) |
 | Web server | YunoHost nginx, including WebSockets and large uploads |

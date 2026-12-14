@@ -1,0 +1,33 @@
+#!/bin/bash
+
+source _common.sh
+source /usr/share/yunohost/helpers
+
+ynh_script_progression "Setting up source files..."
+ynh_setup_source --dest_dir="$install_dir"
+chown -R "$app:$app" "$install_dir"
+_loomio_link_data
+
+ynh_script_progression "Adding $app's configuration..."
+_loomio_ensure_secrets
+_loomio_add_config
+
+ynh_script_progression "Building $app, this takes several minutes..." --weight=20
+_loomio_build
+
+ynh_script_progression "Preparing the database..."
+_loomio_prepare_db
+
+ynh_script_progression "Creating the admin account..."
+# No password: the admin signs in with a code sent to their YunoHost mailbox
+admin_name="$(ynh_user_get_info --username="$admin" --key=fullname)"
+_loomio_run env ADMIN_MAIL="$admin_mail" ADMIN_NAME="$admin_name" bundle exec rails runner \
+    'User.create!(email: ENV.fetch("ADMIN_MAIL"), name: ENV.fetch("ADMIN_NAME"), email_verified: true, is_admin: true)'
+
+ynh_script_progression "Adding system configurations related to $app..."
+_loomio_add_system_config
+
+ynh_script_progression "Starting $app's services..."
+_loomio_start
+
+ynh_script_progression "Installation of $app completed"

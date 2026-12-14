@@ -1,0 +1,109 @@
+#:schema https://raw.githubusercontent.com/YunoHost/apps/main/schemas/manifest.v2.schema.json
+
+packaging_format = 2
+
+id = "loomio"
+name = "Loomio"
+description.en = "Discuss topics, vote on proposals and make decisions together"
+description.de = "Gemeinsam diskutieren, über Vorschläge abstimmen und Entscheidungen treffen"
+description.fr = "Discuter, voter sur des propositions et prendre des décisions ensemble"
+
+version = "3.19.1~ynh1"
+
+maintainers = ["ratte"]
+
+[upstream]
+license = "AGPL-3.0-only"
+website = "https://www.loomio.com"
+admindoc = "https://github.com/loomio/loomio/tree/master/deploy"
+userdoc = "https://www.loomio.com/docs/en"
+code = "https://github.com/loomio/loomio"
+
+[integration]
+yunohost = ">= 12.1.17"
+helpers_version = "2.1"
+architectures = ["amd64", "arm64"]
+multi_instance = true
+ldap = false
+sso = false
+disk = "4G"
+ram.build = "2G"
+ram.runtime = "1G"
+
+[install]
+    [install.domain]
+    # Loomio only works at the root of a (sub)domain
+    type = "domain"
+
+    [install.init_main_permission]
+    type = "group"
+    default = "visitors"
+
+    [install.admin]
+    type = "user"
+
+    [install.open_registration]
+    ask.en = "Allow anyone to create an account?"
+    ask.de = "Darf jede Person selbst ein Konto anlegen?"
+    ask.fr = "Autoriser tout le monde à créer un compte ?"
+    help.en = "If disabled, new people need an invitation."
+    help.de = "Wenn deaktiviert, brauchen neue Personen eine Einladung."
+    help.fr = "Si désactivé, les nouvelles personnes ont besoin d'une invitation."
+    type = "boolean"
+    default = false
+
+[resources]
+    [resources.sources]
+    [resources.sources.main]
+    url = "https://github.com/loomio/loomio/archive/refs/tags/v3.19.1.tar.gz"
+    sha256 = "54750a69df7d0703c68182e1348e5ade2e7370c259fdb5d6e8e0e822b584d70c"
+    autoupdate.strategy = "latest_github_release"
+
+    [resources.system_user]
+    # Loomio sends its mail through YunoHost's mail server
+    allow_email = true
+
+    [resources.install_dir]
+
+    [resources.data_dir]
+    subdirs = ["storage", "system", "files"]
+
+    [resources.permissions]
+    main.url = "/"
+    main.auth_header = false
+
+    [resources.ports]
+    main.default = 3000
+
+    [resources.apt]
+    packages = [
+        "autoconf",
+        "ffmpeg",
+        "g++",
+        "gcc",
+        "git",
+        "imagemagick",
+        "libffi-dev",
+        "libjemalloc-dev",
+        "libpq-dev",
+        "libreadline-dev",
+        "libssl-dev",
+        "libvips-tools",
+        "libyaml-dev",
+        "make",
+        "pkg-config",
+        "poppler-utils",
+        "postgresql",
+        "postgresql-contrib",
+        "zlib1g-dev",
+    ]
+
+    [resources.database]
+    type = "postgresql"
+
+    # Keep both in sync with .ruby-version and .node-version of the Loomio release
+    [resources.ruby]
+    version = "4.0.10"
+
+    [resources.nodejs]
+    version = "26"

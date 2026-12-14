@@ -1,0 +1,40 @@
+[Unit]
+Description=Loomio background jobs (__APP__)
+After=network.target postgresql.service __APP__.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=__APP__
+Group=__APP__
+WorkingDirectory=__INSTALL_DIR__
+ExecStart=__INSTALL_DIR__/loomio-run bundle exec bin/jobs start
+StandardOutput=append:/var/log/__APP__/__APP__-worker.log
+StandardError=inherit
+Restart=always
+RestartSec=5
+TimeoutStopSec=60
+UMask=0027
+
+# Sandboxing
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+DevicePolicy=closed
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProtectSystem=full
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=~@clock @debug @module @mount @obsolete @reboot @setuid @swap @cpu-emulation @privileged
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
