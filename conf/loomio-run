@@ -1,10 +1,12 @@
 #!/bin/bash
 # Runs a command in Loomio's environment, as the app's system user. Example:
-#   sudo __INSTALL_DIR__/loomio-run bundle exec rails console
+#   sudo -u __APP__ __INSTALL_DIR__/loomio-run bundle exec rails console
 set -euo pipefail
 
 if [[ "$(id -un)" != "__APP__" ]]; then
-    exec sudo -u "__APP__" "$0" "$@"
+    # The app can change this file, so root must not run it
+    echo "Run this as the app's user: sudo -u __APP__ $0 ..." >&2
+    exit 1
 fi
 
 cd "__INSTALL_DIR__"

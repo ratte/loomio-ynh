@@ -45,6 +45,8 @@ step "Install Loomio with Dex"
 check "install" yunohost app install "$PKG" --force --args "$INSTALL_ARGS&dex=dex"
 check_running
 check "Loomio is registered in Dex" wait_for 60 dex_knows_loomio
+check_eq "Dex entry was written by Dex, not root" dex "$(stat -c %U "/var/www/dex/config.yaml.d/$APP")"
+check "Dex secret is not in YunoHost's logs" no_secret_in_logs dex_secret
 
 step "Sign in with YunoHost accounts"
 check_eq "admin is signed in" "$ADMIN@loomio-ynh.test" "$(dex_login "$ADMIN" "$TEST_PASSWORD")"

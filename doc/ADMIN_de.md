@@ -24,7 +24,7 @@ Loomio listet seine Einstellungen in [env_template](https://github.com/loomio/lo
 Fordere auf der Anmeldeseite einen Code an und zeige ihn dann auf dem Server an:
 
 ```bash
-sudo __INSTALL_DIR__/loomio-run bundle exec rails runner 'puts LoginToken.last.code'
+sudo -u __APP__ __INSTALL_DIR__/loomio-run bundle exec rails runner 'puts LoginToken.last.code'
 ```
 
 Prüfe danach **Diagnose > E-Mail** in der YunoHost-Verwaltung.
@@ -43,7 +43,7 @@ Alle mit einem YunoHost-Konto können sich danach anmelden und bekommen ein Loom
 ### Jemanden zum Admin machen
 
 ```bash
-sudo __INSTALL_DIR__/loomio-run bundle exec rails runner 'User.find_by!(email: "name@example.org").update!(is_admin: true)'
+sudo -u __APP__ __INSTALL_DIR__/loomio-run bundle exec rails runner 'User.find_by!(email: "name@example.org").update!(is_admin: true)'
 ```
 
 ### Protokolle

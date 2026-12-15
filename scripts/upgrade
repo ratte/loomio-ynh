@@ -13,7 +13,7 @@ chown -R "$app:$app" "$install_dir"
 _loomio_link_data
 
 ynh_script_progression "Updating $app's configuration..."
-_loomio_ensure_secrets
+_loomio_untraced _loomio_ensure_secrets
 _loomio_add_config
 
 ynh_script_progression "Building $app, this takes several minutes..." --weight=20
