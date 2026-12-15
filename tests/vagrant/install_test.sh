@@ -23,6 +23,7 @@ if [[ ! -d "/etc/yunohost/apps/$APP" ]]; then
     check "install" yunohost app install "$PKG" --force --args "$INSTALL_ARGS"
 fi
 check_running
+check_hardening
 
 step "Sign-in by mail and upload"
 email="$(rails 'puts User.find_by(is_admin: true).email')"

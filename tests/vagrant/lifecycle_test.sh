@@ -11,6 +11,7 @@ readonly BACKUP="loomio-lifecycle-test"
 readonly NEW_DOMAIN="moved.loomio-ynh.test"
 readonly TITLE="Lifecycle discussion"
 VERSION="$(sed -nE 's/^version = "(.*)~ynh.*/\1/p' "$PKG/manifest.toml")"
+REVISION="$(sed -nE 's/^version = ".*~(ynh.*)"/\1/p' "$PKG/manifest.toml")"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -62,7 +63,7 @@ app_version() { yunohost app info "$APP" --output-as json | python3 -c 'import j
 step "Install Loomio $OLD_VERSION and create data"
 make_old_package
 check "install old version" yunohost app install "$WORK/old" --force --args "$INSTALL_ARGS"
-check_eq "version is $OLD_VERSION" "$OLD_VERSION~ynh1" "$(app_version)"
+check_eq "version is $OLD_VERSION" "$OLD_VERSION~$REVISION" "$(app_version)"
 check_eq "data created" "created" "$(create_data)"
 echo 'SITE_NAME="Custom name"' > "$DATA/custom.env"
 SECRETS="$(setting secret_key_base)$(setting vapid_private_key)"
@@ -70,17 +71,19 @@ check_data
 
 step "Upgrade to $VERSION"
 check "upgrade" yunohost app upgrade "$APP" -u "$PKG"
-check_eq "version is $VERSION" "$VERSION~ynh1" "$(app_version)"
+check_eq "version is $VERSION" "$VERSION~$REVISION" "$(app_version)"
 check_eq "no migrations are pending" "false" \
     "$(rails 'puts ActiveRecord::Base.connection_pool.migration_context.needs_migration?')"
 check_running
 check_data
 check_settings
 
+check_hardening
+
 step "Failed upgrade"
 make_broken_package
 check_not "broken upgrade reports failure" yunohost app upgrade "$APP" -u "$WORK/broken"
-check_eq "version is still $VERSION" "$VERSION~ynh1" "$(app_version)"
+check_eq "version is still $VERSION" "$VERSION~$REVISION" "$(app_version)"
 check_running
 check_data
 check_settings
@@ -97,14 +100,19 @@ check "remove" yunohost app remove "$APP" --purge
 check_not "data directory is gone" test -e "$DATA"
 check "restore" yunohost backup restore "$BACKUP" --apps "$APP" --force
 check_running
+check_hardening
 check_data
 check_settings
 
 step "Change domain"
+echo untouched > "$WORK/victim"
+ln -sf "$WORK/victim" "$DIR/loomio.env"
 yunohost domain add "$NEW_DOMAIN" >/dev/null 2>&1
 check "change URL" yunohost app change-url "$APP" --domain "$NEW_DOMAIN" --path /
 check_eq "new domain answers" 200 \
     "$(curl -sk -o /dev/null -w '%{http_code}' --resolve "$NEW_DOMAIN:443:127.0.0.1" "https://$NEW_DOMAIN/up")"
+check_eq "root does not write through links planted by the app" "untouched root" \
+    "$(cat "$WORK/victim") $(stat -c %U "$WORK/victim")"
 check_eq "Loomio uses the new domain" "$NEW_DOMAIN" "$(rails 'puts ENV["CANONICAL_HOST"]')"
 check_data
 

@@ -8,7 +8,7 @@ description.en = "Discuss topics, vote on proposals and make decisions together"
 description.de = "Gemeinsam diskutieren, über Vorschläge abstimmen und Entscheidungen treffen"
 description.fr = "Discuter, voter sur des propositions et prendre des décisions ensemble"
 
-version = "3.19.1~ynh1"
+version = "3.19.1~ynh2"
 
 maintainers = ["ratte"]
 

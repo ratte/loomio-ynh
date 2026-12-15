@@ -14,6 +14,17 @@ _loomio_create_extensions() {
     done
 }
 
+# Runs a function without bash's trace, which would write secrets into
+# YunoHost's logs. Don't use ynh_config_add or ynh_safe_rm inside: they turn the
+# trace on again.
+_loomio_untraced() {
+    local trace_state
+    trace_state="$(set +o | grep xtrace)"
+    set +o xtrace
+    "$@"
+    eval "$trace_state"
+}
+
 # Generates the secrets that are still missing from the app settings
 _loomio_ensure_secrets() {
     ynh_app_setting_set_default --key=secret_key_base --value="$(openssl rand -hex 64)"
@@ -30,6 +41,19 @@ _loomio_link_data() {
     chown -R "$app:$app" "$data_dir"
 }
 
+# Runs as Dex's user: root must not run or write files that Dex can replace
+_loomio_register_in_dex() {
+    local dex_dir entry
+    dex_dir="$(ynh_app_setting_get --app="$dex" --key=install_dir)"
+    entry="$dex_dir/config.yaml.d/$app"
+    ynh_app_setting_set_default --key=dex_secret --value="$(openssl rand -hex 32)"
+
+    # Package versions before 3.19.1~ynh2 created the entry as root
+    if ! sudo -u "$dex" test -w "$entry"; then sudo -u "$dex" rm -f "$entry"; fi
+    # Dex notices the new file and restarts by itself
+    sudo -u "$dex" bash "$dex_dir/add_config.sh" "$app" "$app" "https://$domain/oauth/authorize" "$dex_secret"
+}
+
 # Registers Loomio in the chosen Dex app and adds the sign-in button. Loomio
 # keeps working without it, so a missing Dex app is only a warning.
 _loomio_add_dex_config() {
@@ -41,14 +65,10 @@ _loomio_add_dex_config() {
         return 0
     fi
 
-    local dex_dir dex_url dex_path
-    dex_dir="$(ynh_app_setting_get --app="$dex" --key=install_dir)"
+    local dex_url dex_path
     dex_path="$(ynh_app_setting_get --app="$dex" --key=path)"
     dex_url="https://$(ynh_app_setting_get --app="$dex" --key=domain)${dex_path%/}"
-    ynh_app_setting_set_default --key=dex_secret --value="$(openssl rand -hex 32)"
-
-    # Dex notices the new file and restarts by itself
-    bash "$dex_dir/add_config.sh" "$app" "$app" "https://$domain/oauth/authorize" "$dex_secret"
+    _loomio_untraced _loomio_register_in_dex
     dex_registered="$dex"
     ynh_app_setting_set --key=dex_registered --value="$dex_registered"
 
@@ -67,13 +87,25 @@ EOF
 _loomio_remove_dex_config() {
     if [[ -z "${dex_registered:-}" ]]; then return 0; fi
     if [[ -d "/etc/yunohost/apps/$dex_registered" ]]; then
-        ynh_safe_rm "$(ynh_app_setting_get --app="$dex_registered" --key=install_dir)/config.yaml.d/$app"
+        sudo -u "$dex_registered" rm -f \
+            "$(ynh_app_setting_get --app="$dex_registered" --key=install_dir)/config.yaml.d/$app"
     fi
     dex_registered=""
     ynh_app_setting_delete --key=dex_registered
 }
 
+# The app owns its directory and could plant links there, which would make root
+# overwrite other files. Only call this while the app is stopped.
+_loomio_remove_planted_links() {
+    local file
+    for file in loomio.env loomio-run vapid.env; do
+        if [[ -L "$install_dir/$file" ]]; then rm "$install_dir/$file"; fi
+    done
+}
+
 _loomio_add_config() {
+    _loomio_remove_planted_links
+
     # Stored once: the YunoHost account may be deleted later
     if [[ -z "${admin_mail:-}" ]]; then
         admin_mail="$(ynh_user_get_info --username="$admin" --key=mail)"
@@ -94,7 +126,8 @@ _loomio_add_config() {
     chmod 750 "$install_dir/loomio-run"
 }
 
-_loomio_run() { "$install_dir/loomio-run" "$@"; }
+# Never run this file as root: the app could have replaced it
+_loomio_run() { ynh_exec_as_app "$install_dir/loomio-run" "$@"; }
 
 _loomio_install_gems() {
     _loomio_run bundle config set --local path vendor/bundle
@@ -103,17 +136,20 @@ _loomio_install_gems() {
     _loomio_run bundle clean
 }
 
+_loomio_ensure_push_keys() {
+    if [[ -n "${vapid_private_key:-}" ]]; then return 0; fi
+    local keys
+    keys="$(_loomio_run bundle exec ruby -rweb-push -e 'k = WebPush.generate_key; puts k.public_key, k.private_key')"
+    vapid_public_key="$(sed -n 1p <<< "$keys")"
+    vapid_private_key="$(sed -n 2p <<< "$keys")"
+    [[ -n "$vapid_private_key" ]] || ynh_die "Could not generate the browser push keys"
+    ynh_app_setting_set --key=vapid_public_key --value="$vapid_public_key"
+    ynh_app_setting_set --key=vapid_private_key --value="$vapid_private_key"
+}
+
 # Browser push keys need the web-push gem, so they come after the gems
 _loomio_add_push_keys() {
-    if [[ -z "${vapid_private_key:-}" ]]; then
-        local keys
-        keys="$(_loomio_run bundle exec ruby -rweb-push -e 'k = WebPush.generate_key; puts k.public_key, k.private_key')"
-        vapid_public_key="$(sed -n 1p <<< "$keys")"
-        vapid_private_key="$(sed -n 2p <<< "$keys")"
-        [[ -n "$vapid_private_key" ]] || ynh_die "Could not generate the browser push keys"
-        ynh_app_setting_set --key=vapid_public_key --value="$vapid_public_key"
-        ynh_app_setting_set --key=vapid_private_key --value="$vapid_private_key"
-    fi
+    _loomio_untraced _loomio_ensure_push_keys
     ynh_config_add --template="vapid.env" --destination="$install_dir/vapid.env"
     chown "$app:$app" "$install_dir/vapid.env"
     chmod 400 "$install_dir/vapid.env"
@@ -163,9 +199,18 @@ _loomio_prepare_db() {
     ynh_hide_warnings _loomio_run bundle exec rails db:prepare
 }
 
+# systemd opens the log files as root, so the app must not be able to swap them
+# for links to other files
+_loomio_protect_logs() {
+    chown "root:$app" "/var/log/$app"
+    chmod 750 "/var/log/$app"
+    find "/var/log/$app" -type l -delete
+}
+
 _loomio_add_system_config() {
     ynh_config_add_nginx
     ynh_config_add_logrotate
+    _loomio_protect_logs
     ynh_config_add_systemd
     ynh_config_add_systemd --service="$app-worker" --template="worker.service"
     yunohost service add "$app" --description="Loomio web app" --log="/var/log/$app/$app.log"

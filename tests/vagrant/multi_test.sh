@@ -9,7 +9,7 @@ readonly SECOND_DOMAIN="second.loomio-ynh.test"
 readonly SECOND_DIR="/var/www/${APP}__2"
 
 up_status() { curl -sk -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" "https://$1/up"; }
-second_rails() { "$SECOND_DIR/loomio-run" bundle exec rails runner "$1" 2>/dev/null | tail -1; }
+second_rails() { sudo -u "${APP}__2" "$SECOND_DIR/loomio-run" bundle exec rails runner "$1" 2>/dev/null | tail -1; }
 
 step "Install two instances"
 yunohost domain add "$SECOND_DOMAIN" >/dev/null 2>&1

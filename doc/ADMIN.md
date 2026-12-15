@@ -24,7 +24,7 @@ Loomio lists its settings in [env_template](https://github.com/loomio/loomio/blo
 Request a code on the sign-in page, then show it on the server:
 
 ```bash
-sudo __INSTALL_DIR__/loomio-run bundle exec rails runner 'puts LoginToken.last.code'
+sudo -u __APP__ __INSTALL_DIR__/loomio-run bundle exec rails runner 'puts LoginToken.last.code'
 ```
 
 Then check **Diagnosis > Email** in the YunoHost admin.
@@ -43,7 +43,7 @@ Everyone with a YunoHost account can then sign in and gets a Loomio account. To 
 ### Make someone an admin
 
 ```bash
-sudo __INSTALL_DIR__/loomio-run bundle exec rails runner 'User.find_by!(email: "name@example.org").update!(is_admin: true)'
+sudo -u __APP__ __INSTALL_DIR__/loomio-run bundle exec rails runner 'User.find_by!(email: "name@example.org").update!(is_admin: true)'
 ```
 
 ### Logs
