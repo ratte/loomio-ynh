@@ -24,6 +24,7 @@ if [[ ! -d "/etc/yunohost/apps/$APP" ]]; then
 fi
 check_running
 check_hardening
+check_hotcell
 
 step "Sign-in by mail and upload"
 email="$(rails 'puts User.find_by(is_admin: true).email')"
@@ -48,6 +49,8 @@ db_name="$(setting db_name)"
 check "remove" yunohost app remove "$APP" --purge
 check_not "services are gone" bash -c "ls /etc/systemd/system/$APP*.service"
 check_not "system user is gone" id "$APP"
+check_not "sandbox user is gone" id "$APP-hotcell"
+check_not "ptrace setting is gone" test -e "/etc/sysctl.d/60-$APP-hotcell.conf"
 check_not "install directory is gone" test -e "$DIR"
 check_not "data directory is gone" test -e "$DATA"
 check_not "nginx config is gone" test -e "/etc/nginx/conf.d/$DOMAIN.d/$APP.conf"

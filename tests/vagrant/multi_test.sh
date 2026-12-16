@@ -18,6 +18,9 @@ check "second instance" yunohost app install "$PKG" --force --args "${INSTALL_AR
 check_running
 check_eq "second instance answers" 200 "$(up_status "$SECOND_DOMAIN")"
 check "second background worker is active" systemctl is-active "${APP}__2-worker"
+check "second sandbox is active" systemctl is-active "${APP}__2-hotcell"
+check_not "second instance can't use the first sandbox" \
+    sudo -u "${APP}__2" test -w "/run/$APP-hotcell/active_storage/work.sock"
 
 step "Data is separate"
 check_eq "group created in the second instance" "true" "$(second_rails 'puts Group.new(name: "Second").save(validate: false)')"
@@ -27,5 +30,6 @@ step "Remove the second instance"
 check "remove" yunohost app remove "${APP}__2" --purge
 check_not "second directory is gone" test -e "$SECOND_DIR"
 check_running
+check_hotcell
 
 finish

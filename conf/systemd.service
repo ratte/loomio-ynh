@@ -1,6 +1,6 @@
 [Unit]
 Description=Loomio web app (__APP__)
-After=network.target postgresql.service
+After=network.target postgresql.service __APP__-hotcell.service
 Wants=postgresql.service
 
 [Service]

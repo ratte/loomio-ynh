@@ -13,5 +13,6 @@ done
 ynh_config_remove_nginx
 ynh_config_remove_logrotate
 _loomio_remove_dex_config
+_loomio_remove_hotcell
 
 ynh_script_progression "Removal of $app completed"

@@ -7,6 +7,9 @@ readonly loomio_extensions=(citext hstore pg_stat_statements pg_trgm pgcrypto)
 # Memory limit for building the web client, same as upstream's Dockerfile
 readonly loomio_node_memory_mb=2048
 
+# Hot Cell, the sandbox that processes uploaded media
+readonly loomio_ptrace_scope="/proc/sys/kernel/yama/ptrace_scope"
+
 _loomio_create_extensions() {
     local extension
     for extension in "${loomio_extensions[@]}"; do
@@ -103,6 +106,60 @@ _loomio_remove_planted_links() {
     done
 }
 
+# Hot Cell's workers share a user. With kernel.yama.ptrace_scope 0, which is
+# Debian's default, one could read another's memory, so the cell refuses to
+# start. This sets 1 for good, unless the admin chose a stricter value.
+_loomio_allow_hotcell() {
+    local sysctl_file="/etc/sysctl.d/60-$app-hotcell.conf"
+    # Without Yama there is nothing to set, and the cell starts anyway
+    if [[ ! -e "$loomio_ptrace_scope" ]]; then return 0; fi
+    if [[ "$(cat "$loomio_ptrace_scope")" -le 1 ]]; then
+        echo "kernel.yama.ptrace_scope = 1" > "$sysctl_file"
+        sysctl --load="$sysctl_file" > /dev/null 2>&1 || true
+    fi
+    if [[ "$(cat "$loomio_ptrace_scope")" -eq 0 ]]; then
+        ynh_safe_rm "$sysctl_file"
+        ynh_print_warn "Hot Cell is switched off: kernel.yama.ptrace_scope can't be set here, maybe because YunoHost runs in a container. Loomio then processes media itself."
+        return 1
+    fi
+}
+
+_loomio_add_hotcell() {
+    ynh_system_user_create --username="$app-hotcell"
+    # Loomio reaches the cell's sockets and shares its files through this group
+    usermod --append --groups "$app-hotcell" "$app"
+    cat >> "$install_dir/loomio.env" << EOF
+
+# Media is processed in the sandbox $app-hotcell
+HOTCELL_ROOT=/run/$app-hotcell
+HOTCELL_GROUP=$(getent group "$app-hotcell" | cut -d: -f3)
+EOF
+}
+
+_loomio_remove_hotcell() {
+    if ynh_hide_warnings yunohost service status "$app-hotcell" > /dev/null; then
+        yunohost service remove "$app-hotcell"
+    fi
+    ynh_config_remove_systemd "$app-hotcell"
+    if ynh_system_user_exists --username="$app-hotcell"; then
+        ynh_system_user_delete --username="$app-hotcell"
+    fi
+    # The running kernel keeps the value until the next reboot
+    ynh_safe_rm "/etc/sysctl.d/60-$app-hotcell.conf"
+}
+
+# Switched on unless the admin set the setting hotcell to 0
+_loomio_add_hotcell_config() {
+    ynh_app_setting_set_default --key=hotcell --value=1
+    if [[ "$hotcell" -eq 1 ]] && _loomio_allow_hotcell; then
+        _loomio_add_hotcell
+    else
+        _loomio_remove_hotcell
+    fi
+}
+
+_loomio_hotcell_installed() { [[ -e "/etc/systemd/system/$app-hotcell.service" ]]; }
+
 _loomio_add_config() {
     _loomio_remove_planted_links
 
@@ -117,6 +174,7 @@ _loomio_add_config() {
         echo "FEATURES_DISABLE_CREATE_USER=1" >> "$install_dir/loomio.env"
     fi
     _loomio_add_dex_config
+    _loomio_add_hotcell_config
     ynh_store_file_checksum "$install_dir/loomio.env"
     chown "$app:$app" "$install_dir/loomio.env"
     chmod 400 "$install_dir/loomio.env"
@@ -134,6 +192,10 @@ _loomio_install_gems() {
     _loomio_run bundle config set --local frozen true
     ynh_hide_warnings _loomio_run bundle install --jobs "$(nproc)"
     _loomio_run bundle clean
+
+    # The sandbox has its own, small set of gems, as in upstream's image
+    ynh_hide_warnings _loomio_run env BUNDLE_GEMFILE="$install_dir/hotcell/Gemfile" \
+        BUNDLE_PATH="$install_dir/hotcell/bundle" BUNDLE_FROZEN=true bundle install --jobs "$(nproc)"
 }
 
 _loomio_ensure_push_keys() {
@@ -213,11 +275,22 @@ _loomio_add_system_config() {
     _loomio_protect_logs
     ynh_config_add_systemd
     ynh_config_add_systemd --service="$app-worker" --template="worker.service"
+    if id -nG "$app" | grep -qw "$app-hotcell"; then
+        # The cell runs as another user, which may read its code but not change it.
+        # A restore takes these rights away again.
+        ynh_exec_as_app chmod -R go+rX,go-w "$install_dir/hotcell"
+        ynh_config_add_systemd --service="$app-hotcell" --template="hotcell.service"
+        yunohost service add "$app-hotcell" --description="Loomio media sandbox" --log="/var/log/$app/$app-hotcell.log"
+    fi
     yunohost service add "$app" --description="Loomio web app" --log="/var/log/$app/$app.log"
     yunohost service add "$app-worker" --description="Loomio background jobs" --log="/var/log/$app/$app-worker.log"
 }
 
 _loomio_start() {
+    if _loomio_hotcell_installed; then
+        ynh_systemctl --service="$app-hotcell" --action=start --wait_until="cell.boot" \
+            --log_path="/var/log/$app/$app-hotcell.log"
+    fi
     ynh_systemctl --service="$app" --action=start --wait_until="Listening on http"
     ynh_systemctl --service="$app-worker" --action=start
 }
@@ -225,4 +298,5 @@ _loomio_start() {
 _loomio_stop() {
     ynh_systemctl --service="$app-worker" --action=stop
     ynh_systemctl --service="$app" --action=stop
+    if _loomio_hotcell_installed; then ynh_systemctl --service="$app-hotcell" --action=stop; fi
 }

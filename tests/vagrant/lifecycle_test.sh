@@ -88,10 +88,14 @@ check_running
 check_data
 check_settings
 
-step "Forced upgrade to the same version"
+step "Switch Hot Cell off with a forced upgrade"
+check_hotcell
+yunohost app setting "$APP" hotcell -v 0
 check "forced upgrade" yunohost app upgrade "$APP" -u "$PKG" --force
 check_running
+check_hotcell_off
 check_data
+yunohost app setting "$APP" hotcell -v 1
 
 step "Backup, remove, restore"
 yunohost backup delete "$BACKUP" >/dev/null 2>&1
@@ -101,6 +105,7 @@ check_not "data directory is gone" test -e "$DATA"
 check "restore" yunohost backup restore "$BACKUP" --apps "$APP" --force
 check_running
 check_hardening
+check_hotcell
 check_data
 check_settings
 

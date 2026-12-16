@@ -11,4 +11,5 @@ Mit Loomio können Gruppen Themen diskutieren, über Vorschläge abstimmen und g
 
 - Anmeldung mit einem Code per E-Mail, ohne Passwort
 - Optional Anmeldung mit dem YunoHost-Konto über die App Dex
+- Hochgeladene Medien werden in einer Sandbox ohne Netzwerk verarbeitet (Hot Cell)
 - Auf Diskussionen per E-Mail zu antworten geht noch nicht
