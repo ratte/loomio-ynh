@@ -284,6 +284,31 @@ _loomio_add_system_config() {
     fi
     yunohost service add "$app" --description="Loomio web app" --log="/var/log/$app/$app.log"
     yunohost service add "$app-worker" --description="Loomio background jobs" --log="/var/log/$app/$app-worker.log"
+    _loomio_warn_if_unprotected
+}
+
+# _loomio_service_is_protected <service> <setting=value...>: true if systemd
+# applies the given settings, which a drop-in file could have switched off
+_loomio_service_is_protected() {
+    local service="$1" setting
+    shift
+    for setting in "$@"; do
+        if [[ "$(systemctl show -p "${setting%%=*}" --value "$service")" != "${setting#*=}" ]]; then return 1; fi
+    done
+}
+
+# LXC and Incus images ship a file that switches off systemd's protection for
+# every service, so Loomio and its sandbox would run without it unnoticed
+_loomio_warn_if_unprotected() {
+    local service settings unprotected=()
+    for service in "$app" "$app-worker" "$app-hotcell"; do
+        if [[ ! -e "/etc/systemd/system/$service.service" ]]; then continue; fi
+        settings=(PrivateDevices=yes)
+        if [[ "$service" == "$app-hotcell" ]]; then settings+=(PrivateNetwork=yes ProtectSystem=strict ProtectHome=yes); fi
+        if ! _loomio_service_is_protected "$service" "${settings[@]}"; then unprotected+=("$service"); fi
+    done
+    if [[ "${#unprotected[@]}" -eq 0 ]]; then return 0; fi
+    ynh_print_warn "systemd does not apply the protection of ${unprotected[*]}, maybe because YunoHost runs in a container. Check the files listed by: systemctl show -p DropInPaths ${unprotected[*]}"
 }
 
 _loomio_start() {

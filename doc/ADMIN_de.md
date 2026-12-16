@@ -73,6 +73,18 @@ sudo yunohost app upgrade __APP__ --force
 
 Mit `-v 1` schaltest du sie wieder ein. Läuft YunoHost in einem Container, der die Kernel-Einstellung nicht ändern darf, bleibt die Sandbox aus und das Upgrade zeigt eine Warnung.
 
+#### In einem LXC- oder Incus-Container
+
+Loomios Dienste und die Sandbox verlassen sich auf den Schutz durch systemd, zum Beispiel darauf, dass die Sandbox kein Netzwerk hat. Viele LXC- und Incus-Images schalten diesen Schutz für alle Dienste ab, mit der Datei `/run/systemd/system/service.d/zzz-lxc-service.conf`. Loomio funktioniert dann trotzdem, aber weniger geschützt. Installation, Upgrade und Restore zeigen in diesem Fall eine Warnung.
+
+Die Datei erzeugt `/etc/systemd/system-generators/lxc` bei jedem Start neu. Darf der Container Namespaces verwenden (in Incus: `security.nesting=true`), kannst du diesen Generator entfernen und den Container neu starten:
+
+```bash
+sudo rm /etc/systemd/system-generators/lxc
+```
+
+Prüfe danach, ob alle Dienste wieder starten (`sudo yunohost service status`), und führe ein Upgrade von Loomio mit `--force` aus. Die Warnung sollte dann verschwunden sein.
+
 ### Protokolle
 
 - Web-App: `/var/log/__APP__/__APP__.log`
