@@ -58,10 +58,26 @@ sudo yunohost backup create --apps __APP__
 
 Ein Backup enthält die Datenbank, alle hochgeladenen Dateien und die Einstellungen.
 
+### Sandbox für Medien (Hot Cell)
+
+Loomio wandelt hochgeladene Bilder, Videos und PDFs in einem eigenen Dienst um, `__APP__-hotcell`. Er hat kein Netzwerk und sieht weder Loomios Einstellungen noch andere Uploads. Eine bösartige Datei kann so weniger Schaden anrichten. Er braucht etwa 40 MB zusätzlichen Arbeitsspeicher, beim Umwandeln großer Dateien etwas mehr.
+
+Dafür setzt das Paket die Kernel-Einstellung `kernel.yama.ptrace_scope` in `/etc/sysctl.d/60-__APP__-hotcell.conf` auf 1, falls sie 0 war. Dann kann ein Prozess nur noch seine eigenen Kindprozesse untersuchen, zum Beispiel mit einem Debugger. Wenn du Loomio entfernst, wird die Datei wieder gelöscht.
+
+So schaltest du die Sandbox aus, damit Loomio Medien selbst umwandelt:
+
+```bash
+sudo yunohost app setting __APP__ hotcell -v 0
+sudo yunohost app upgrade __APP__ --force
+```
+
+Mit `-v 1` schaltest du sie wieder ein. Läuft YunoHost in einem Container, der die Kernel-Einstellung nicht ändern darf, bleibt die Sandbox aus und das Upgrade zeigt eine Warnung.
+
 ### Protokolle
 
 - Web-App: `/var/log/__APP__/__APP__.log`
 - Hintergrundaufgaben und E-Mail: `/var/log/__APP__/__APP__-worker.log`
+- Sandbox für Medien: `/var/log/__APP__/__APP__-hotcell.log`
 
 ### Einschränkungen
 

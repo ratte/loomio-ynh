@@ -1,6 +1,6 @@
 [Unit]
 Description=Loomio background jobs (__APP__)
-After=network.target postgresql.service __APP__.service
+After=network.target postgresql.service __APP__.service __APP__-hotcell.service
 Wants=postgresql.service
 
 [Service]

@@ -8,7 +8,7 @@ _loomio_stop
 
 ynh_script_progression "Upgrading source files..."
 # Gems that did not change are reused; uploads live in the data directory
-ynh_setup_source --dest_dir="$install_dir" --full_replace --keep="vendor/bundle"
+ynh_setup_source --dest_dir="$install_dir" --full_replace --keep="vendor/bundle hotcell/bundle"
 chown -R "$app:$app" "$install_dir"
 _loomio_link_data
 

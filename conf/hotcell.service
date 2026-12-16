@@ -1,0 +1,64 @@
+[Unit]
+Description=Loomio media sandbox (__APP__)
+After=network.target
+
+[Service]
+Type=simple
+User=__APP__-hotcell
+Group=__APP__-hotcell
+WorkingDirectory=__INSTALL_DIR__/hotcell
+# Same settings as upstream's TASK=hotcell container. No Loomio secrets in here.
+Environment="PATH=__PATH_WITH_RUBY__"
+Environment=HOME=/tmp
+Environment=BUNDLE_GEMFILE=__INSTALL_DIR__/hotcell/Gemfile
+Environment=BUNDLE_PATH=__INSTALL_DIR__/hotcell/bundle
+Environment=BUNDLE_WITHOUT=development
+Environment=BUNDLE_FROZEN=true
+Environment=OMP_NUM_THREADS=2
+Environment=OMP_THREAD_LIMIT=8
+Environment=HOTCELL_CONFIG=__INSTALL_DIR__/hotcell/config.rb
+Environment=HOTCELL_OPERATIONS=__INSTALL_DIR__/hotcell/operations
+Environment=HOTCELL_DIR=/run/__APP__-hotcell/active_storage
+ExecStart=__RUBY_DIR__/bundle exec hotcell
+# Loomio's processes are in this group and reach the cell's sockets through it
+RuntimeDirectory=__APP__-hotcell/active_storage
+RuntimeDirectoryMode=0750
+StandardOutput=append:/var/log/__APP__/__APP__-hotcell.log
+StandardError=inherit
+Restart=always
+RestartSec=5
+TimeoutStopSec=60
+UMask=0077
+
+# Sandboxing: like upstream's container, without network and with a read-only
+# system. Of Loomio, the cell sees only its own code; uploads and config are hidden.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+# Not PrivateTmp, which would replace this small /tmp without exec. /var/tmp is
+# read-only through ProtectSystem=strict.
+TemporaryFileSystem=/tmp:mode=1777,size=512M,noexec,nosuid,nodev
+TemporaryFileSystem=/var/www:ro
+BindReadOnlyPaths=__INSTALL_DIR__/hotcell
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateDevices=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+DevicePolicy=closed
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

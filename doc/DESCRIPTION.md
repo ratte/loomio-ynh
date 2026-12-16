@@ -11,4 +11,5 @@ Loomio is a place for groups to discuss topics, vote on proposals and make decis
 
 - People sign in with a code sent by email, no password needed
 - Optional sign-in with a YunoHost account through the Dex app
+- Uploaded media are processed in a sandbox without network (Hot Cell)
 - Replying to discussions by email is not supported yet

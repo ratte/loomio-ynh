@@ -28,6 +28,7 @@ Native install without Docker, as usual for YunoHost packages.
 | Cache, realtime | PostgreSQL too (Solid Cache, Solid Cable). No Redis: instances sharing one Redis would share realtime channels |
 | `loomio` service | Puma: web app, `/cable` and `/collab_server` |
 | `loomio-worker` service | Solid Queue background jobs (`bin/jobs start`) |
+| `loomio-hotcell` service | Hot Cell, the media sandbox: own user, no network, sees only its own code. Needs `kernel.yama.ptrace_scope` ≥ 1, which the package sets in `/etc/sysctl.d/` |
 | Web server | YunoHost nginx, including WebSockets and large uploads |
 | Outgoing mail | YunoHost mail server through the app's system user |
 | Uploads | Data directory, kept across upgrades |
@@ -82,8 +83,6 @@ Also `bash -n`, shellcheck and the YunoHost package linter.
 ## Not in the first version
 
 - **Reply by email.** Upstream uses its own mail server on port 25, which YunoHost already occupies.
-- **Hot Cell**, the optional sandbox for media processing. Loomio then processes uploads inside the
-  app, which is supported but less isolated.
 - **Submission to the YunoHost catalog.** The package is written so that this is possible later.
 
 ## Submitting to the YunoHost catalog

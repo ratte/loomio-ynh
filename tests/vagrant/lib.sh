@@ -69,6 +69,45 @@ check_hardening() {
     check "secrets are not in YunoHost's logs" no_secret_in_logs secret_key_base inbound_email_password vapid_private_key
 }
 
+# Converts an SVG to a PNG the way Loomio's poll charts do: through Hot Cell
+svg_to_png_in_hotcell() {
+    rails '
+        svg = Tempfile.new(["t", ".svg"]); svg.write(%(<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>)); svg.flush
+        png = Tempfile.new(["t", ".png"])
+        File.open(svg.path, "rb") { |i| File.open(png.path, "wb") { |o| HotCellSvgToPng.perform_in_hotcell([i], [o]) } }
+        puts File.binread(png.path, 4)[1, 3]'
+}
+
+# in_hotcell <command...>: runs a command in the sandbox's namespaces, as its user
+in_hotcell() {
+    local pid
+    pid="$(systemctl show -p MainPID --value "$APP-hotcell")"
+    nsenter --target "$pid" --mount --net --setuid "$(id -u "$APP-hotcell")" --setgid "$(id -g "$APP-hotcell")" "$@"
+}
+
+hotcell_tmp_is_limited() { in_hotcell findmnt -no OPTIONS /tmp | grep -q 'noexec.*size=524288k'; }
+
+hotcell_has_network() { in_hotcell cat /proc/net/dev | grep -v ' lo:' | grep -q ':'; }
+
+check_hotcell() {
+    check "$APP-hotcell is active" systemctl is-active "$APP-hotcell"
+    check_eq "$APP-hotcell did not crash and restart" 0 "$(systemctl show -p NRestarts --value "$APP-hotcell")"
+    check_eq "Loomio converts media in Hot Cell" "PNG" "$(svg_to_png_in_hotcell)"
+    check "the conversion is in the sandbox's log" grep -q '"loomio.svg_to_png"' "/var/log/$APP/$APP-hotcell.log"
+    check_not "sandbox has no network" hotcell_has_network
+    check "sandbox's /tmp is small and not executable" hotcell_tmp_is_limited
+    check_not "sandbox can't see Loomio's files" in_hotcell test -e "$DIR/loomio.env"
+    check_not "sandbox can't see the uploads" in_hotcell test -e "$DATA"
+    check_not "kernel.yama.ptrace_scope is not 0" grep -qx 0 /proc/sys/kernel/yama/ptrace_scope
+    check "ptrace setting survives a reboot" test -f "/etc/sysctl.d/60-$APP-hotcell.conf"
+}
+
+check_hotcell_off() {
+    check_not "$APP-hotcell is gone" test -e "/etc/systemd/system/$APP-hotcell.service"
+    check_not "sandbox user is gone" id "$APP-hotcell"
+    check_eq "Loomio converts media itself" "" "$(rails 'puts ENV["HOTCELL_ROOT"]')"
+}
+
 websocket_status() {
     web -o /dev/null -w '%{http_code}' --http1.1 --max-time 5 \
         -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Origin: https://$DOMAIN" \
