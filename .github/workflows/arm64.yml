@@ -1,0 +1,71 @@
+# Runs the package tests on arm64. GitHub's arm64 runners can't start VMs, so
+# YunoHost runs in an Incus system container (as in YunoHost's package_check).
+name: Test on arm64
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/arm64.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.test }} on YunoHost ${{ matrix.ynh }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        ynh: ["12", "13"]
+        test: [install_test, lifecycle_test, multi_test]
+    env:
+      CT: loomio-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Incus
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq incus
+          sudo incus admin init --minimal
+          # Docker drops forwarded traffic, which cuts the container off the network
+          sudo iptables -P FORWARD ACCEPT
+          sudo ip6tables -P FORWARD ACCEPT
+
+      - name: Start a Debian container
+        run: |
+          case "${{ matrix.ynh }}" in 12) image=images:debian/12 ;; *) image=images:debian/13 ;; esac
+          sudo incus launch "$image" "$CT" -c security.nesting=true -c security.privileged=true
+          sudo incus exec "$CT" -- bash -c 'for _ in $(seq 60); do getent hosts deb.debian.org && exit 0; sleep 2; done; exit 1'
+          sudo incus exec "$CT" -- dpkg --print-architecture
+          # Automatic updates would hold the package lock during the tests
+          sudo incus exec "$CT" -- systemctl disable --now apt-daily.timer apt-daily-upgrade.timer || true
+          # LXC images ship a generator that switches off systemd's sandboxing
+          # options for every service. The package relies on them, so remove it.
+          sudo incus exec "$CT" -- bash -c 'ls /etc/systemd/system-generators/ /run/systemd/system/service.d/ 2>/dev/null; cat /run/systemd/system/service.d/*.conf 2>/dev/null; true'
+          sudo incus exec "$CT" -- rm -f /etc/systemd/system-generators/lxc
+          sudo incus restart "$CT"
+          sudo incus exec "$CT" -- bash -c 'for _ in $(seq 60); do getent hosts deb.debian.org && exit 0; sleep 2; done; exit 1'
+          sudo incus exec "$CT" -- bash -c '! ls /run/systemd/system/service.d/*lxc* 2>/dev/null'
+          tar -C "$GITHUB_WORKSPACE" --exclude=.git -cf - . |
+            sudo incus exec "$CT" -- bash -c 'mkdir -p /vagrant && tar -C /vagrant -xf -'
+
+      - name: Install YunoHost ${{ matrix.ynh }}
+        run: sudo incus exec "$CT" -- bash /vagrant/tests/vagrant/provision.sh "${{ matrix.ynh }}"
+
+      - name: Run ${{ matrix.test }}
+        run: sudo incus exec "$CT" -- bash "/vagrant/tests/vagrant/${{ matrix.test }}.sh"
+
+      - name: Collect logs
+        if: failure()
+        run: |
+          sudo incus exec "$CT" -- bash -c 'tar -czf - /var/log/yunohost /var/log/loomio* 2>/dev/null' > logs.tar.gz || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs-${{ matrix.test }}-ynh${{ matrix.ynh }}
+          path: logs.tar.gz
