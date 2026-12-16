@@ -42,6 +42,15 @@ in_vm() { vagrant ssh -c "sudo bash -c $(printf '%q' "$1")" -- -T; }
 # A restored snapshot starts with the old time, which breaks apt and TLS
 sync_clock() { in_vm "date -u -s @$(date +%s)"; }
 
+# After the clock jumps, Debian catches up on its automatic updates. They hold
+# the package lock and make app installs fail, so stop them until the next reset.
+stop_auto_updates() {
+    # shellcheck disable=SC2016 # expanded inside the VM
+    in_vm 'systemctl stop apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service
+        for _ in $(seq 150); do fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || exit 0; sleep 2; done
+        echo "The package lock is still held" >&2; exit 1'
+}
+
 has_snapshot() { vagrant snapshot list 2>/dev/null | grep -qw "$SNAPSHOT"; }
 
 check_vm() {
@@ -64,6 +73,7 @@ case "${1:-}" in
     reset)
         logged reset vagrant snapshot restore --no-provision "$SNAPSHOT"
         logged clock sync_clock
+        logged updates stop_auto_updates
         ;;
     run)
         [[ -n "${2:-}" ]] || { echo "usage: $0 run <command>" >&2; exit 2; }
