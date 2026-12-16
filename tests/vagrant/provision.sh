@@ -1,5 +1,6 @@
 #!/bin/bash
-# Installs and post-installs YunoHost inside the test VM (idempotent).
+# Installs and post-installs YunoHost inside the test VM, or inside the arm64
+# container of .github/workflows/arm64.yml (idempotent).
 # The credentials below are for this local throwaway VM only.
 set -euo pipefail
 
@@ -14,11 +15,13 @@ export DEBIAN_FRONTEND=noninteractive
 
 if ! command -v yunohost >/dev/null; then
     apt-get update -qq
-    # Headers let the VirtualBox Guest Additions rebuild for the upgraded kernel
-    apt-get install -y -qq curl ca-certificates linux-headers-amd64 jq systemd-timesyncd
-
-    # The box has no GRUB install device in debconf, which aborts the upgrade
-    echo "grub-pc grub-pc/install_devices multiselect /dev/sda" | debconf-set-selections
+    apt-get install -y -qq curl ca-certificates jq
+    if ! systemd-detect-virt --quiet --container; then
+        # Headers let the VirtualBox Guest Additions rebuild for the upgraded kernel
+        apt-get install -y -qq linux-headers-amd64 systemd-timesyncd
+        # The box has no GRUB install device in debconf, which aborts the upgrade
+        echo "grub-pc grub-pc/install_devices multiselect /dev/sda" | debconf-set-selections
+    fi
 
     case "$YNH_VERSION" in
         # YunoHost 13 (trixie) is published in the "testing" channel
@@ -52,7 +55,9 @@ if ! yunohost domain list --output-as plain | grep -qxF "$APP_DOMAIN"; then
 fi
 
 # YunoHost restricts SSH to certain groups; keep "vagrant ssh" working
-groupadd -f ssh.app
-usermod -aG ssh.app vagrant
+if id vagrant >/dev/null 2>&1; then
+    groupadd -f ssh.app
+    usermod -aG ssh.app vagrant
+fi
 
 echo "YunoHost ready: $ADMIN_USER / $ADMIN_PASS"
