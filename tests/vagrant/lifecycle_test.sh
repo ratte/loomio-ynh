@@ -60,6 +60,15 @@ check_settings() {
 
 app_version() { yunohost app info "$APP" --output-as json | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])'; }
 
+readonly UNPROTECTED_WARNING="systemd does not apply the protection of"
+
+# upgrade_logged <log file> [option...]: upgrades to this package, keeping the output
+upgrade_logged() {
+    local log="$1"
+    shift
+    yunohost app upgrade "$APP" -u "$PKG" "$@" > "$log" 2>&1
+}
+
 step "Install Loomio $OLD_VERSION and create data"
 make_old_package
 check "install old version" yunohost app install "$WORK/old" --force --args "$INSTALL_ARGS"
@@ -70,7 +79,9 @@ SECRETS="$(setting secret_key_base)$(setting vapid_private_key)"
 check_data
 
 step "Upgrade to $VERSION"
-check "upgrade" yunohost app upgrade "$APP" -u "$PKG"
+upgrade_log="$(mktemp)"
+check "upgrade" upgrade_logged "$upgrade_log"
+check_not "no warning about switched-off protection" grep -q "$UNPROTECTED_WARNING" "$upgrade_log"
 check_eq "version is $VERSION" "$VERSION~$REVISION" "$(app_version)"
 check_eq "no migrations are pending" "false" \
     "$(rails 'puts ActiveRecord::Base.connection_pool.migration_context.needs_migration?')"
@@ -91,7 +102,14 @@ check_settings
 step "Switch Hot Cell off with a forced upgrade"
 check_hotcell
 yunohost app setting "$APP" hotcell -v 0
-check "forced upgrade" yunohost app upgrade "$APP" -u "$PKG" --force
+# A drop-in like the one LXC images add for every service
+mkdir -p "/etc/systemd/system/$APP-worker.service.d"
+printf '[Service]\nPrivateDevices=no\n' > "/etc/systemd/system/$APP-worker.service.d/zzz-test.conf"
+check "forced upgrade" upgrade_logged "$upgrade_log" --force
+check "upgrade warns that the worker's protection is off" grep -q "$UNPROTECTED_WARNING.*$APP-worker" "$upgrade_log"
+rm -r "/etc/systemd/system/$APP-worker.service.d"
+systemctl daemon-reload
+systemctl restart "$APP-worker"
 check_running
 check_hotcell_off
 check_data
