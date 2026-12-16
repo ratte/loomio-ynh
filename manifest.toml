@@ -18,6 +18,8 @@ website = "https://www.loomio.com"
 admindoc = "https://github.com/loomio/loomio/tree/master/deploy"
 userdoc = "https://www.loomio.com/docs/en"
 code = "https://github.com/loomio/loomio"
+cpe = "cpe:2.3:a:loomio:loomio"
+fund = "https://github.com/sponsors/loomio"
 
 [integration]
 yunohost = ">= 12.1.17"

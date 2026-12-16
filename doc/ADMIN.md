@@ -35,8 +35,10 @@ Install the Dex app, then run:
 
 ```bash
 sudo yunohost app setting __APP__ dex -v dex
-sudo yunohost app upgrade __APP__ -u https://github.com/ratte/loomio-ynh --force
+sudo yunohost app upgrade __APP__ --force
 ```
+
+If you installed Loomio from a package URL instead of the catalog, add `-u` and that URL to the upgrade command.
 
 Everyone with a YunoHost account can then sign in and gets a Loomio account. To turn it off, use `-v ""` instead of `-v dex`.
 
@@ -45,6 +47,16 @@ Everyone with a YunoHost account can then sign in and gets a Loomio account. To 
 ```bash
 sudo -u __APP__ __INSTALL_DIR__/loomio-run bundle exec rails runner 'User.find_by!(email: "name@example.org").update!(is_admin: true)'
 ```
+
+### Upgrades and backups
+
+During an upgrade Loomio is offline for a few minutes, because it is rebuilt. YunoHost makes a backup first and goes back to the old version if the upgrade fails. Make your own backups from time to time too:
+
+```bash
+sudo yunohost backup create --apps __APP__
+```
+
+A backup contains the database, all uploaded files and the settings.
 
 ### Logs
 

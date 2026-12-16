@@ -86,6 +86,34 @@ Also `bash -n`, shellcheck and the YunoHost package linter.
   app, which is supported but less isolated.
 - **Submission to the YunoHost catalog.** The package is written so that this is possible later.
 
+## Submitting to the YunoHost catalog
+
+The package follows the catalog's conventions. These steps remain, in this order:
+
+1. Transfer the repository to the YunoHost-Apps organization and rename it to `loomio_ynh`.
+2. Create a `testing` branch. Pull requests go there, and `main` is what the catalog publishes.
+   The release workflow then targets `testing` by itself.
+3. Let `yunohost-bot` regenerate `README.md` from the manifest and `doc/`, or run
+   [the README generator](https://github.com/YunoHost/apps_tools/tree/main/readme_generator).
+   It replaces the hand-written `README.md` and deletes `README_de.md`: everything admins need is
+   in `doc/` as well, in English and German.
+4. Decide on one update mechanism. The catalog's autoupdater (from `autoupdate.strategy` in the
+   manifest) only changes the source URL and checksum. `tools/bump_version.sh` also updates the
+   Ruby and Node versions. Keep the workflow and remove `autoupdate.strategy`, or the other way round.
+5. Open a pull request on [YunoHost/apps](https://github.com/YunoHost/apps) that adds this entry to
+   `apps.toml`, adds `logos/loomio.png` (square, from upstream's `public/brand/icon-maskable-512.png`)
+   and removes `[loomio]` from `wishlist.toml`:
+
+   ```toml
+   [loomio]
+   category = "productivity_and_management"
+   state = "working"
+   subtags = [ "poll" ]
+   url = "https://github.com/YunoHost-Apps/loomio_ynh"
+   ```
+
+   Don't set `level`: the official CI does.
+
 ## Decisions
 
 1. **YunoHost version**: test on 13 (Debian 13) first, then check 12 (Debian 12).

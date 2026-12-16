@@ -1,3 +1,4 @@
 - Loomio needs its own domain or subdomain. Add it under **Domains** first.
 - The server needs 2 GB of free memory (RAM plus swap) during the installation, which takes about 10 minutes or longer.
 - Loomio sends sign-in codes by email, so your server must be able to send mail.
+- To let people sign in with their YunoHost account, install the Dex app first.
