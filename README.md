@@ -20,14 +20,14 @@ Loomio is a place for groups to discuss topics, vote on proposals and make decis
 
 1. In the YunoHost admin, open **Domains**, add your Loomio domain and install its certificate.
 2. Open **Applications > Install** and scroll down to **Install custom app**.
-   Enter `https://github.com/ratte/loomio-ynh`.
+   Enter `https://github.com/ratte/loomio_ynh`.
 3. Choose the domain and the admin, and decide whether anyone may create an account.
 4. Start the installation. It takes about 10 minutes, longer on small servers.
 
 Or on the command line:
 
 ```bash
-sudo yunohost app install https://github.com/ratte/loomio-ynh
+sudo yunohost app install https://github.com/ratte/loomio_ynh
 ```
 
 ## First sign-in
@@ -49,7 +49,7 @@ To turn it on later, see the [admin notes](doc/ADMIN.md).
 ## Upgrade
 
 ```bash
-sudo yunohost app upgrade loomio -u https://github.com/ratte/loomio-ynh
+sudo yunohost app upgrade loomio -u https://github.com/ratte/loomio_ynh
 ```
 
 Loomio is offline for a few minutes meanwhile. YunoHost makes a backup first and goes back to the
@@ -72,7 +72,7 @@ A backup contains the database, all uploaded files and the settings.
 - Replying to discussions by email does not work yet. Email notifications do.
 - More settings and help with problems: [admin notes](doc/ADMIN.md)
 - Working on this package: [test guide](tests/README.md) and [plan](PLAN.md)
-- Problems with the package: [open an issue](https://github.com/ratte/loomio-ynh/issues)
+- Problems with the package: [open an issue](https://github.com/ratte/loomio_ynh/issues)
 
 ## License
 
