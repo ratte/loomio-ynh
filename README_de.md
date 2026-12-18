@@ -22,14 +22,14 @@ Mit Loomio können Gruppen diskutieren, über Vorschläge abstimmen und Entschei
 1. Öffne in der YunoHost-Verwaltung **Domänen**, füge deine Loomio-Domain hinzu und installiere
    ihr Zertifikat.
 2. Öffne **Applikationen > Installieren** und gehe ganz nach unten zur Installation einer eigenen App.
-   Gib `https://github.com/ratte/loomio-ynh` ein.
+   Gib `https://github.com/ratte/loomio_ynh` ein.
 3. Wähle Domain und Admin und entscheide, ob jede Person selbst ein Konto anlegen darf.
 4. Starte die Installation. Sie dauert etwa 10 Minuten, auf kleinen Servern länger.
 
 Oder auf der Kommandozeile:
 
 ```bash
-sudo yunohost app install https://github.com/ratte/loomio-ynh
+sudo yunohost app install https://github.com/ratte/loomio_ynh
 ```
 
 ## Erste Anmeldung
@@ -53,7 +53,7 @@ Wie du das später einschaltest, steht in den [Admin-Hinweisen](doc/ADMIN_de.md)
 ## Upgrade
 
 ```bash
-sudo yunohost app upgrade loomio -u https://github.com/ratte/loomio-ynh
+sudo yunohost app upgrade loomio -u https://github.com/ratte/loomio_ynh
 ```
 
 Loomio ist währenddessen einige Minuten nicht erreichbar. YunoHost macht vorher ein Backup und kehrt
@@ -76,7 +76,7 @@ Ein Backup enthält die Datenbank, alle hochgeladenen Dateien und die Einstellun
 - Auf Diskussionen per E-Mail zu antworten geht noch nicht. Benachrichtigungen per E-Mail gehen.
 - Weitere Einstellungen und Hilfe bei Problemen: [Admin-Hinweise](doc/ADMIN_de.md)
 - Am Paket mitarbeiten: [Testanleitung](tests/README.md) und [Plan](PLAN.md) (beide Englisch)
-- Probleme mit dem Paket: [Issue eröffnen](https://github.com/ratte/loomio-ynh/issues)
+- Probleme mit dem Paket: [Issue eröffnen](https://github.com/ratte/loomio_ynh/issues)
 
 ## Lizenz
 

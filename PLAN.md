@@ -9,7 +9,7 @@ follows new stable Loomio releases, and is tested on a local Vagrant/VirtualBox 
 
 ## Starting point
 
-- `ratte/loomio-ynh` is public and empty.
+- `ratte/loomio_ynh` is public and empty.
 - No Loomio package turned up on GitHub. Loomio has been on the YunoHost app wishlist since 2023.
 - The newest stable Loomio release is **v3.19.1** (2026-12-10). Five releases came out in the
   last month, so upgrades need to be cheap to prepare and test.
@@ -42,7 +42,7 @@ Loomio needs its own (sub)domain, for example `loomio.example.org`. I found no s
    the version, checksum and Ruby/Node versions.
 3. A scheduled GitHub Action runs this script and opens a pull request for each new release.
 4. After testing and merging, admins upgrade with `yunohost app upgrade loomio`
-   (with `-u https://github.com/ratte/loomio-ynh` while the app is not in the catalog).
+   (with `-u https://github.com/ratte/loomio_ynh` while the app is not in the catalog).
 5. The upgrade stops both services, replaces the code, rebuilds, migrates the database and restarts.
    YunoHost makes a safety backup first and restores it if the upgrade fails.
 
