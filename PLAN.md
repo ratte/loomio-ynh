@@ -96,9 +96,9 @@ The package follows the catalog's conventions. These steps remain, in this order
    [the README generator](https://github.com/YunoHost/apps_tools/tree/main/readme_generator).
    It replaces the hand-written `README.md` and deletes `README_de.md`: everything admins need is
    in `doc/` as well, in English and German.
-4. Decide on one update mechanism. The catalog's autoupdater (from `autoupdate.strategy` in the
-   manifest) only changes the source URL and checksum. `tools/bump_version.sh` also updates the
-   Ruby and Node versions. Keep the workflow and remove `autoupdate.strategy`, or the other way round.
+4. Keep `autoupdate.strategy` out of the manifest. The catalog's autoupdater only changes the source
+   URL and checksum, while `tools/bump_version.sh` also updates the Ruby and Node versions. The daily
+   workflow that runs this script stays the only update mechanism.
 5. Open a pull request on [YunoHost/apps](https://github.com/YunoHost/apps) that adds this entry to
    `apps.toml`, adds `logos/loomio.png` (square, from upstream's `public/brand/icon-maskable-512.png`)
    and removes `[loomio]` from `wishlist.toml`:

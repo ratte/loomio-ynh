@@ -70,7 +70,6 @@ ram.runtime = "700M"
     [resources.sources.main]
     url = "https://github.com/loomio/loomio/archive/refs/tags/v3.19.1.tar.gz"
     sha256 = "54750a69df7d0703c68182e1348e5ade2e7370c259fdb5d6e8e0e822b584d70c"
-    autoupdate.strategy = "latest_github_release"
 
     [resources.system_user]
     # Loomio sends its mail through YunoHost's mail server
