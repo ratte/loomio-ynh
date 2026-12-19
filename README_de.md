@@ -9,7 +9,7 @@ Mit Loomio können Gruppen diskutieren, über Vorschläge abstimmen und Entschei
 
 ## Was du brauchst
 
-- YunoHost 12.1.17 oder neuer auf einem 64-Bit-PC (amd64). ARM (arm64) ist erlaubt, aber nicht getestet.
+- YunoHost 12.1.17 oder neuer auf einem 64-Bit-PC (amd64) oder ARM (arm64).
 - Eine Domain oder Subdomain nur für Loomio, zum Beispiel `loomio.example.org`
 - Etwa 4 GB freien Speicherplatz
 - 2 GB freien Arbeitsspeicher (RAM plus Swap) während Installation und Upgrades. Danach braucht

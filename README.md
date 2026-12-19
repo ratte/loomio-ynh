@@ -9,7 +9,7 @@ Loomio is a place for groups to discuss topics, vote on proposals and make decis
 
 ## What you need
 
-- YunoHost 12.1.17 or newer on a 64-bit PC (amd64). ARM (arm64) is allowed but untested.
+- YunoHost 12.1.17 or newer on a 64-bit PC (amd64) or ARM (arm64).
 - A domain or subdomain only for Loomio, for example `loomio.example.org`
 - About 4 GB of free disk space
 - 2 GB of free memory (RAM plus swap) during installation and upgrades. Afterwards Loomio uses
